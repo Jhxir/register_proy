@@ -1,0 +1,46 @@
+// ─── Brand Colors ────────────────────────────────────────────────────────────
+$primary   : #6366f1;
+$secondary : #8b5cf6;
+$accent    : #ec4899;
+
+$dark      : #0f172a;
+$dark-page : #0d1117;
+
+$positive  : #10b981;
+$negative  : #ef4444;
+$info      : #06b6d4;
+$warning   : #f59e0b;
+
+// ─── Sidebar ─────────────────────────────────────────────────────────────────
+$sidebar-width          : 280px;
+$sidebar-collapsed-width: 80px;
+$sidebar-bg-start       : #0f172a;
+$sidebar-bg-end         : #1e293b;
+
+// ─── Section Gradient Pairs ───────────────────────────────────────────────────
+$grad-dashboard : linear-gradient(135deg, #6366f1, #8b5cf6);
+$grad-students  : linear-gradient(135deg, #06b6d4, #3b82f6);
+$grad-teachers  : linear-gradient(135deg, #10b981, #059669);
+$grad-grades    : linear-gradient(135deg, #f59e0b, #ef4444);
+$grad-attendance: linear-gradient(135deg, #ec4899, #8b5cf6);
+$grad-schedule  : linear-gradient(135deg, #14b8a6, #06b6d4);
+$grad-courses   : linear-gradient(135deg, #f97316, #ef4444);
+$grad-reports   : linear-gradient(135deg, #6366f1, #ec4899);
+$grad-payments  : linear-gradient(135deg, #10b981, #06b6d4);
+$grad-library   : linear-gradient(135deg, #8b5cf6, #6366f1);
+$grad-messages  : linear-gradient(135deg, #3b82f6, #6366f1);
+$grad-events    : linear-gradient(135deg, #ec4899, #f97316);
+$grad-settings  : linear-gradient(135deg, #64748b, #475569);
+$grad-profile   : linear-gradient(135deg, #f59e0b, #ec4899);
+$grad-help      : linear-gradient(135deg, #06b6d4, #10b981);
+
+// ─── Cards ───────────────────────────────────────────────────────────────────
+$card-radius  : 16px;
+$card-shadow  : 0 4px 24px rgba(0, 0, 0, 0.12);
+$card-shadow-hover: 0 8px 40px rgba(0, 0, 0, 0.22);
+
+// ─── Stat Card Gradients ──────────────────────────────────────────────────────
+$stat-students : linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+$stat-teachers : linear-gradient(135deg, #10b981 0%, #059669 100%);
+$stat-courses  : linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+$stat-grades   : linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);

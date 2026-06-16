@@ -1,0 +1,23 @@
+# Dependencias
+node_modules/
+vendor/
+
+# Variables de entorno (contienen contraseñas)
+.env
+.env.*
+!.env.example
+
+# Build
+dist/
+/public/build
+
+# Quasar
+.quasar/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
