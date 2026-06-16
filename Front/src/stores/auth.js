@@ -8,7 +8,11 @@ const state = reactive({
 
 export const useAuth = () => {
   const isAuthenticated = computed(() => !!state.token)
-  const user = computed(() => state.user)
+  const user  = computed(() => state.user)
+  const role  = computed(() => state.user?.role ?? 'admin')
+  const isAdmin    = computed(() => role.value === 'admin')
+  const isDocente  = computed(() => role.value === 'docente')
+  const isEstudiante = computed(() => role.value === 'estudiante')
 
   async function login(email, password) {
     const { data } = await authApi.login({ email, password })
@@ -26,5 +30,10 @@ export const useAuth = () => {
     localStorage.removeItem('auth_user')
   }
 
-  return { isAuthenticated, user, login, logout }
+  function updateUser(userData) {
+    state.user = { ...state.user, ...userData }
+    localStorage.setItem('auth_user', JSON.stringify(state.user))
+  }
+
+  return { isAuthenticated, user, role, isAdmin, isDocente, isEstudiante, login, logout, updateUser }
 }

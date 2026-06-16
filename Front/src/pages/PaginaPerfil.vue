@@ -2,7 +2,7 @@
   <q-page class="page-wrapper">
     <div class="fade-in-up" style="margin-bottom:24px;">
       <div class="page-title">Mi Perfil</div>
-      <div class="page-subtitle">Información de tu cuenta de administrador</div>
+      <div class="page-subtitle">Información de tu cuenta · {{ rolLabel }}</div>
     </div>
     <div class="row q-col-gutter-md">
 
@@ -16,7 +16,7 @@
             <div style="font-size:20px;font-weight:700;color:#fff;">{{ user?.name ?? '—' }}</div>
             <div style="font-size:14px;color:rgba(255,255,255,0.4);margin-top:4px;">{{ user?.email ?? '—' }}</div>
             <div style="margin-top:12px;">
-              <span class="badge-active">Administrador</span>
+              <span class="badge-active">{{ rolLabel }}</span>
             </div>
             <div style="margin-top:24px;display:flex;justify-content:center;gap:12px;">
               <div style="text-align:center;padding:12px 20px;background:rgba(255,255,255,0.04);border-radius:12px;border:1px solid rgba(255,255,255,0.06);">
@@ -71,7 +71,7 @@
               <q-icon name="error_outline" size="16px" /> Las contraseñas no coinciden
             </div>
             <div style="display:flex;justify-content:flex-end;">
-              <q-btn class="btn-gradient" unelevated label="Cambiar Contraseña" icon="lock_reset" @click="changePassword" />
+              <q-btn class="btn-gradient" unelevated label="Cambiar Contraseña" icon="lock_reset" :loading="savingPw" @click="changePassword" />
             </div>
           </q-card-section>
         </q-card>
@@ -85,13 +85,15 @@ import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useAuth } from 'src/stores/auth.js'
+import { authApi } from 'src/services/api.js'
 
 const $q    = useQuasar()
 const router = useRouter()
-const { user, logout } = useAuth()
+const { user, logout, updateUser } = useAuth()
 
-const saving  = ref(false)
+const saving   = ref(false)
 const showPass = ref(false)
+const savingPw = ref(false)
 
 const form = reactive({
   name:  user.value?.name  ?? '',
@@ -105,27 +107,51 @@ const initials = computed(() => {
   return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()
 })
 
+const rolLabel = computed(() => {
+  const r = user.value?.role ?? 'admin'
+  return r === 'admin' ? 'Administrador' : r === 'docente' ? 'Docente' : 'Estudiante'
+})
+
 function resetForm() {
   form.name  = user.value?.name  ?? ''
   form.email = user.value?.email ?? ''
 }
 
 async function saveProfile() {
+  if (!form.name || !form.email) {
+    $q.notify({ type:'warning', message:'Nombre y correo son obligatorios', position:'top-right' }); return
+  }
   saving.value = true
-  await new Promise(r => setTimeout(r, 600))
-  $q.notify({ type:'positive', message:'Perfil actualizado correctamente', position:'top-right' })
-  saving.value = false
+  try {
+    const { data } = await authApi.updateProfile({ name: form.name, email: form.email })
+    updateUser(data)
+    $q.notify({ type:'positive', message:'Perfil actualizado correctamente', position:'top-right' })
+  } catch (err) {
+    const msg = err.response?.data?.message ?? 'Error al actualizar el perfil'
+    $q.notify({ type:'negative', message: msg, position:'top-right' })
+  } finally {
+    saving.value = false
+  }
 }
 
-function changePassword() {
+async function changePassword() {
   if (!passForm.current || !passForm.new) {
     $q.notify({ type:'warning', message:'Completa todos los campos', position:'top-right' }); return
   }
   if (passForm.new !== passForm.confirm) {
     $q.notify({ type:'negative', message:'Las contraseñas no coinciden', position:'top-right' }); return
   }
-  $q.notify({ type:'positive', message:'Contraseña actualizada', position:'top-right' })
-  Object.assign(passForm, { current:'', new:'', confirm:'' })
+  savingPw.value = true
+  try {
+    await authApi.changePassword({ current: passForm.current, new: passForm.new })
+    $q.notify({ type:'positive', message:'Contraseña actualizada correctamente', position:'top-right' })
+    Object.assign(passForm, { current:'', new:'', confirm:'' })
+  } catch (err) {
+    const msg = err.response?.data?.message ?? 'Error al cambiar la contraseña'
+    $q.notify({ type:'negative', message: msg, position:'top-right' })
+  } finally {
+    savingPw.value = false
+  }
 }
 
 async function handleLogout() {

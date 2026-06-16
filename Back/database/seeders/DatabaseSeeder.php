@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\AcademicEvent;
 use App\Models\AttendanceRecord;
+use App\Models\Book;
 use App\Models\Course;
 use App\Models\Grade;
 use App\Models\Payment;
@@ -103,6 +105,34 @@ class DatabaseSeeder extends Seeder
                     ['status'=>$aStatuses[$i % count($aStatuses)]]
                 );
             }
+        }
+
+        // Books
+        $booksData = [
+            ['title'=>'Cálculo Diferencial',      'author'=>'James Stewart',    'category'=>'Matemáticas', 'isbn'=>'978-0-538-49867-8','copies'=>5,'available'=>4,'color'=>'#6366f1','status'=>'active'],
+            ['title'=>'Física Universitaria',     'author'=>'Hugh D. Young',    'category'=>'Física',      'isbn'=>'978-0-321-90704-3','copies'=>4,'available'=>2,'color'=>'#06b6d4','status'=>'active'],
+            ['title'=>'Química General',           'author'=>'Raymond Chang',    'category'=>'Química',     'isbn'=>'978-0-07-351119-5','copies'=>6,'available'=>5,'color'=>'#10b981','status'=>'active'],
+            ['title'=>'Historia Universal',        'author'=>'Felipe Fernández', 'category'=>'Historia',    'isbn'=>null,               'copies'=>3,'available'=>3,'color'=>'#f59e0b','status'=>'active'],
+            ['title'=>'El Quijote',                'author'=>'Miguel de Cervantes','category'=>'Literatura', 'isbn'=>'978-84-206-4298-8','copies'=>4,'available'=>1,'color'=>'#ec4899','status'=>'active'],
+            ['title'=>'Programación en Python',    'author'=>'Mark Lutz',        'category'=>'Tecnología',  'isbn'=>'978-1-449-35573-9','copies'=>5,'available'=>5,'color'=>'#8b5cf6','status'=>'active'],
+            ['title'=>'Biología Celular',          'author'=>'Harvey Lodish',    'category'=>'Biología',    'isbn'=>'978-1-4641-8339-3','copies'=>3,'available'=>2,'color'=>'#14b8a6','status'=>'active'],
+            ['title'=>'Fundamentos de Economía',   'author'=>'N. Gregory Mankiw','category'=>'Economía',   'isbn'=>'978-1-305-58512-6','copies'=>4,'available'=>0,'color'=>'#f97316','status'=>'active'],
+        ];
+        foreach ($booksData as $bd) {
+            Book::firstOrCreate(['title' => $bd['title'], 'author' => $bd['author']], $bd);
+        }
+
+        // Academic Events
+        $eventsData = [
+            ['title'=>'Exámenes Parciales',         'description'=>'Primer período 2025','event_date'=>now()->addDays(5)->toDateString(), 'time'=>'07:00','location'=>'Aulas generales','type'=>'academico',     'status'=>'confirmado', 'color'=>'#ef4444'],
+            ['title'=>'Reunión de Docentes',         'description'=>'Sala de conferencias','event_date'=>now()->addDays(10)->toDateString(),'time'=>'15:00','location'=>'Sala A',         'type'=>'administrativo','status'=>'confirmado', 'color'=>'#6366f1'],
+            ['title'=>'Día del Estudiante',          'description'=>'Actividades especiales','event_date'=>now()->addDays(15)->toDateString(),'time'=>null,  'location'=>'Patio central',  'type'=>'cultural',      'status'=>'planificado','color'=>'#ec4899'],
+            ['title'=>'Entrega de Calificaciones',   'description'=>'Portal de notas abierto','event_date'=>now()->addDays(20)->toDateString(),'time'=>'08:00','location'=>'Secretaría',  'type'=>'academico',     'status'=>'confirmado', 'color'=>'#10b981'],
+            ['title'=>'Torneo Deportivo Interclase', 'description'=>'Fútbol y básquetbol',  'event_date'=>now()->addDays(25)->toDateString(),'time'=>'09:00','location'=>'Cancha',        'type'=>'deportivo',     'status'=>'planificado','color'=>'#f59e0b'],
+            ['title'=>'Clausura del Período',        'description'=>'Acto de cierre 2025',  'event_date'=>now()->addDays(30)->toDateString(),'time'=>'10:00','location'=>'Auditorio',     'type'=>'academico',     'status'=>'planificado','color'=>'#8b5cf6'],
+        ];
+        foreach ($eventsData as $ed) {
+            AcademicEvent::firstOrCreate(['title' => $ed['title'], 'event_date' => $ed['event_date']], $ed);
         }
 
         // Payments

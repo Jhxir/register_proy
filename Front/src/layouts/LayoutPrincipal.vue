@@ -18,17 +18,53 @@
           </div>
         </div>
 
-        <!-- Search -->
-        <q-input
-          v-model="search"
-          dense dark borderless
-          placeholder="Buscar..."
-          style="width: 220px; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 0 12px;"
-        >
-          <template #prepend>
-            <q-icon name="search" color="white" style="opacity: 0.4;" size="18px" />
-          </template>
-        </q-input>
+        <!-- Search with dropdown -->
+        <div style="position: relative;">
+          <q-input
+            v-model="search"
+            dense dark borderless
+            placeholder="Buscar..."
+            style="width: 220px; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 0 12px;"
+            @update:model-value="onSearchInput"
+            @focus="searchFocused = true"
+            @blur="onSearchBlur"
+          >
+            <template #prepend>
+              <q-icon name="search" color="white" style="opacity: 0.4;" size="18px" />
+            </template>
+            <template #append>
+              <q-spinner v-if="searching" size="14px" color="white" style="opacity:0.5;" />
+              <q-icon v-else-if="search" name="close" color="white" size="14px" style="opacity:0.4;cursor:pointer;" @click="clearSearch" />
+            </template>
+          </q-input>
+
+          <!-- Results dropdown -->
+          <div v-if="showResults" style="
+            position: absolute; top: calc(100% + 8px); right: 0;
+            width: 320px; background: #1e1f2e; border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+            z-index: 9999; overflow: hidden;
+          ">
+            <div v-if="searchResults.length === 0" style="padding: 20px; text-align: center; color: rgba(255,255,255,0.4); font-size: 13px;">
+              Sin resultados para "{{ search }}"
+            </div>
+            <div v-for="r in searchResults" :key="`${r.type}-${r.id}`"
+              style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; transition: background 0.15s;"
+              @mouseenter="e => e.currentTarget.style.background='rgba(255,255,255,0.05)'"
+              @mouseleave="e => e.currentTarget.style.background=''"
+              @mousedown.prevent="goToResult(r)"
+            >
+              <div :style="`width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:${typeColor(r.type)}22;flex-shrink:0;`">
+                <q-icon :name="typeIcon(r.type)" size="18px" :style="`color:${typeColor(r.type)};`" />
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.name }}</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.4);">{{ r.subtitle }}</div>
+              </div>
+              <span :style="`font-size:10px;padding:2px 8px;border-radius:6px;background:${typeColor(r.type)}22;color:${typeColor(r.type)};white-space:nowrap;`">{{ r.type }}</span>
+            </div>
+          </div>
+        </div>
 
         <!-- Notifications -->
         <q-btn flat round icon="notifications_none" color="white" style="opacity: 0.7; margin-left: 8px;">
@@ -37,7 +73,7 @@
 
         <!-- Avatar -->
         <q-avatar size="36px" class="user-avatar q-ml-sm cursor-pointer">
-          AD
+          {{ userInitials }}
         </q-avatar>
       </q-toolbar>
     </q-header>
@@ -83,7 +119,7 @@
         <div v-if="!miniMode" class="sidebar__section-label">Principal</div>
         <q-list padding>
           <SidebarItem
-            v-for="item in mainMenuItems"
+            v-for="item in visibleMainItems"
             :key="item.route"
             v-bind="item"
             :mini="miniMode"
@@ -91,27 +127,31 @@
           />
         </q-list>
 
-        <div v-if="!miniMode" class="sidebar__section-label">Académico</div>
-        <q-list padding>
-          <SidebarItem
-            v-for="item in academicMenuItems"
-            :key="item.route"
-            v-bind="item"
-            :mini="miniMode"
-            :active="$route.path === item.route"
-          />
-        </q-list>
+        <template v-if="visibleAcademicItems.length">
+          <div v-if="!miniMode" class="sidebar__section-label">Académico</div>
+          <q-list padding>
+            <SidebarItem
+              v-for="item in visibleAcademicItems"
+              :key="item.route"
+              v-bind="item"
+              :mini="miniMode"
+              :active="$route.path === item.route"
+            />
+          </q-list>
+        </template>
 
-        <div v-if="!miniMode" class="sidebar__section-label">Administración</div>
-        <q-list padding>
-          <SidebarItem
-            v-for="item in adminMenuItems"
-            :key="item.route"
-            v-bind="item"
-            :mini="miniMode"
-            :active="$route.path === item.route"
-          />
-        </q-list>
+        <template v-if="visibleAdminItems.length">
+          <div v-if="!miniMode" class="sidebar__section-label">Administración</div>
+          <q-list padding>
+            <SidebarItem
+              v-for="item in visibleAdminItems"
+              :key="item.route"
+              v-bind="item"
+              :mini="miniMode"
+              :active="$route.path === item.route"
+            />
+          </q-list>
+        </template>
       </q-scroll-area>
 
       <!-- Footer -->
@@ -120,7 +160,7 @@
           <q-avatar size="36px" class="user-avatar" style="flex-shrink:0;">{{ userInitials }}</q-avatar>
           <div v-if="!miniMode">
             <div style="font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.9);">{{ user?.name ?? 'Admin' }}</div>
-            <div style="font-size: 11px; color: rgba(255,255,255,0.4);">Administrador</div>
+            <div style="font-size: 11px; color: rgba(255,255,255,0.4); text-transform: capitalize;">{{ rolLabel }}</div>
           </div>
           <q-btn v-if="!miniMode" flat round dense icon="logout" size="sm"
             style="color: rgba(255,255,255,0.3); margin-left: auto;"
@@ -146,20 +186,75 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import SidebarItem from 'components/ElementoSidebar.vue'
 import { useAuth } from 'src/stores/auth.js'
+import { authApi } from 'src/services/api.js'
 
 const route  = useRoute()
 const router = useRouter()
-const { user, logout } = useAuth()
+const { user, logout, isAdmin } = useAuth()
 
 const sidebarOpen = ref(true)
-const miniMode = ref(false)
-const search = ref('')
+const miniMode    = ref(false)
 
-function toggleSidebar () {
+// Search state
+const search        = ref('')
+const searching     = ref(false)
+const searchResults = ref([])
+const searchFocused = ref(false)
+let   searchTimer   = null
+
+const showResults = computed(() =>
+  searchFocused.value && search.value.length >= 2
+)
+
+function onSearchInput() {
+  clearTimeout(searchTimer)
+  if (search.value.length < 2) { searchResults.value = []; return }
+  searchTimer = setTimeout(doSearch, 350)
+}
+
+async function doSearch() {
+  searching.value = true
+  try {
+    const { data } = await authApi.search(search.value)
+    searchResults.value = data
+  } catch {
+    searchResults.value = []
+  } finally {
+    searching.value = false
+  }
+}
+
+function clearSearch() {
+  search.value = ''
+  searchResults.value = []
+}
+
+function onSearchBlur() {
+  setTimeout(() => { searchFocused.value = false }, 200)
+}
+
+function goToResult(r) {
+  router.push(r.route)
+  clearSearch()
+  searchFocused.value = false
+}
+
+function typeIcon(type) {
+  if (type === 'Estudiante') return 'person'
+  if (type === 'Docente')    return 'school'
+  return 'book'
+}
+
+function typeColor(type) {
+  if (type === 'Estudiante') return '#6366f1'
+  if (type === 'Docente')    return '#10b981'
+  return '#f59e0b'
+}
+
+function toggleSidebar() {
   if (window.innerWidth < 1024) {
     sidebarOpen.value = !sidebarOpen.value
   } else {
@@ -177,28 +272,37 @@ const userInitials = computed(() => {
   return name.split(' ').slice(0,2).map(w => w[0]).join('').toUpperCase()
 })
 
-const mainMenuItems = [
-  { label: 'Dashboard',   icon: 'dashboard',        iconClass: 'icon-dashboard',  route: '/' },
-  { label: 'Eventos',     icon: 'event',              iconClass: 'icon-events',   route: '/events' },
+const rolLabel = computed(() => {
+  const r = user.value?.role ?? 'admin'
+  return r === 'admin' ? 'Administrador' : r === 'docente' ? 'Docente' : 'Estudiante'
+})
+
+const allMainItems = [
+  { label: 'Dashboard', icon: 'dashboard', iconClass: 'icon-dashboard', route: '/' },
+  { label: 'Eventos',   icon: 'event',     iconClass: 'icon-events',   route: '/events' },
 ]
 
-const academicMenuItems = [
-  { label: 'Estudiantes', icon: 'people',         iconClass: 'icon-students',   route: '/students' },
-  { label: 'Docentes',    icon: 'person',          iconClass: 'icon-teachers',   route: '/teachers' },
-  { label: 'Cursos',      icon: 'book',            iconClass: 'icon-courses',    route: '/courses' },
-  { label: 'Calificaciones', icon: 'grade',        iconClass: 'icon-grades',     route: '/grades' },
-  { label: 'Asistencia',  icon: 'fact_check',      iconClass: 'icon-attendance', route: '/attendance' },
-  { label: 'Horarios',    icon: 'schedule',        iconClass: 'icon-schedule',   route: '/schedule' },
-  { label: 'Biblioteca',  icon: 'local_library',   iconClass: 'icon-library',    route: '/library' },
+const allAcademicItems = [
+  { label: 'Estudiantes',    icon: 'people',        iconClass: 'icon-students',   route: '/students',   adminOnly: true },
+  { label: 'Docentes',       icon: 'person',        iconClass: 'icon-teachers',   route: '/teachers',   adminOnly: true },
+  { label: 'Cursos',         icon: 'book',          iconClass: 'icon-courses',    route: '/courses' },
+  { label: 'Calificaciones', icon: 'grade',         iconClass: 'icon-grades',     route: '/grades' },
+  { label: 'Asistencia',     icon: 'fact_check',    iconClass: 'icon-attendance', route: '/attendance' },
+  { label: 'Horarios',       icon: 'schedule',      iconClass: 'icon-schedule',   route: '/schedule' },
+  { label: 'Biblioteca',     icon: 'local_library', iconClass: 'icon-library',    route: '/library' },
 ]
 
-const adminMenuItems = [
-  { label: 'Reportes',    icon: 'bar_chart',       iconClass: 'icon-reports',    route: '/reports' },
-  { label: 'Configuración',icon: 'settings',       iconClass: 'icon-settings',   route: '/settings' },
-  { label: 'Mi Perfil',   icon: 'account_circle',  iconClass: 'icon-profile',    route: '/profile' },
+const allAdminItems = [
+  { label: 'Reportes',      icon: 'bar_chart',      iconClass: 'icon-reports',  route: '/reports',  adminOnly: true },
+  { label: 'Configuración', icon: 'settings',       iconClass: 'icon-settings', route: '/settings', adminOnly: true },
+  { label: 'Mi Perfil',     icon: 'account_circle', iconClass: 'icon-profile',  route: '/profile' },
 ]
 
-const allItems = [...mainMenuItems, ...academicMenuItems, ...adminMenuItems]
+const visibleMainItems     = computed(() => allMainItems)
+const visibleAcademicItems = computed(() => allAcademicItems.filter(i => !i.adminOnly || isAdmin.value))
+const visibleAdminItems    = computed(() => allAdminItems.filter(i => !i.adminOnly || isAdmin.value))
+
+const allItems = [...allMainItems, ...allAcademicItems, ...allAdminItems]
 
 const currentPageTitle = computed(() => {
   const found = allItems.find(i => i.route === route.path)
